@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import PageContainer from "@/components/layout/PageContainer";
+import Link from "next/link";
 import CityCard from "@/components/ui/CityCard";
 import FilterBar from "@/components/ui/FilterBar";
 import {
@@ -32,6 +33,7 @@ const citySpecs: CitySpecialization[] = [
   "none",
 ];
 const cityReligions: Religion[] = [
+  "yehudimism",
   "ezibtu",
   "rishtu",
   "atheism",
@@ -57,12 +59,12 @@ function CitiesContent() {
 
   const filtered = useMemo(() => {
     return cities.filter((c) => {
-      if (query && !c.name.toLowerCase().includes(query)) return false;
+      if (query && !c.name.replaceAll("́","").toLowerCase().includes(query.replaceAll("́",""))) return false;
       if (selectedZone !== "all" && c.zone !== selectedZone) return false;
       if (selectedSize !== "all" && c.size !== selectedSize) return false;
       if (selectedSpec !== "all" && !c.specialization.includes(selectedSpec)) return false;
       if (selectedFaction !== "all" && c.factionId !== selectedFaction) return false;
-      if (selectedReligion !== "all" && c.religion !== selectedReligion) return false;
+      if (selectedReligion !== "all" && !c.religions.some(r => r.religion === selectedReligion && r.percent > 0)) return false;
       return true;
     });
   }, [query, selectedZone, selectedSize, selectedSpec, selectedFaction, selectedReligion]);
@@ -78,7 +80,7 @@ function CitiesContent() {
   const scrollToCity = useCallback((cityId: string) => {
     const el = document.getElementById(`city-${cityId}`);
     if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.scrollIntoView({ behavior: "instant", block: "start" });
       setHighlightedId(cityId);
       setTimeout(() => setHighlightedId(null), 6000);
     }
@@ -103,9 +105,13 @@ function CitiesContent() {
   return (
     <PageContainer
       title="Города"
-      subtitle={`${cities.length} населённых пунктов Башни`}
+      subtitle={`${cities.length} поселения с табличными данными. Убеждения жителей и уровень религиозности — разные показатели.`}
     >
-      {/* Filters */}
+      <details className="mb-5">
+        <summary>Таткабат и Сарта · города ЕВА без подтверждённых показателей</summary>
+        <p>Таткабат — столица в укреплённом бункере. Сарта — город-крепость в бывшей сельскохозяйственной и промышленной секции. Соответствие двух номерных записей этим городам не установлено.</p>
+        <Link className="index-link" href="/archive/military#eva-cities">Читать о городах ЕВА →</Link>
+      </details>
       <div className="space-y-4 mb-8">
         {/* Search */}
         <div className="relative">
@@ -173,7 +179,7 @@ function CitiesContent() {
         />
 
         <FilterBar
-          label="Религия"
+          label="Убеждения жителей"
           items={cityReligions}
           labels={religionLabels}
           selected={selectedReligion}

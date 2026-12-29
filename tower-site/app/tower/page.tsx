@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import PageContainer from "@/components/layout/PageContainer";
 import FloorIndicator from "@/components/ui/FloorIndicator";
+import systems from "@/data/systems.json";
+import Records from "@/components/ui/Records";
 import TowerSlice from "@/components/ui/TowerSlice";
 import { towerZones, babylonParts, towerSections, sectionGroups, TOTAL_FLOORS } from "@/data/tower";
 
@@ -34,7 +36,9 @@ export default function TowerPage() {
   const sectionQuery = sectionSearch.trim().toLowerCase();
 
   const filteredSections = sectionQuery
-    ? towerSections.filter((s) => s.name.toLowerCase().includes(sectionQuery))
+    ? towerSections.filter((s) => /^\d+$/.test(sectionQuery)
+        ? (s.ranges ?? [[s.floorStart,s.floorEnd]]).some(([a,b]) => +sectionQuery >= a && +sectionQuery <= b)
+        : `${s.name} ${s.floors}`.toLowerCase().includes(sectionQuery))
     : towerSections;
 
   useEffect(() => {
@@ -55,14 +59,14 @@ export default function TowerPage() {
     if (towerRef.current) observer.observe(towerRef.current);
 
     return () => observer.disconnect();
-  }, []);
+  }, [sectionQuery]);
 
   const sortedGroups = [...sectionGroups].sort((a, b) => b.order - a.order);
 
   return (
     <PageContainer
       title="Архитектура Башни"
-      subtitle={`${(TOTAL_FLOORS / 100).toFixed(0)} км мегаструктура — от основания до недостроенных этажей`}
+      subtitle={`${(TOTAL_FLOORS / 100).toFixed(0)} км по проекту · ≈100 км завершённых этажей · строительство длилось около 6500 лет`}
     >
       {/* Tower visualization */}
       <section ref={towerRef} className="mb-12 tower-section">
@@ -116,7 +120,7 @@ export default function TowerPage() {
                       {part.name}
                     </p>
                     <p className="text-tower-muted text-[10px] m-0">
-                      Этажи {part.floorStart.toLocaleString()}–{part.floorEnd.toLocaleString()} ·{" "}
+                      {part.dashed ? "Выше ≈10 000" : `Этажи ${part.floorStart}–${part.floorEnd}`} ·{" "}
                       {part.shape === "cylinder" ? "Цилиндр" : "Усечённый конус"}
                     </p>
                   </div>
@@ -158,12 +162,12 @@ export default function TowerPage() {
                           {zone.name}
                         </p>
                         <FloorIndicator
-                          floors={`${zone.floorStart.toLocaleString()}–${zone.floorEnd.toLocaleString()}`}
+                          floors={zone.id === "upper" ? "выше 8000" : `${zone.floorStart}–${zone.floorEnd}`}
                           color={zone.color}
                         />
                       </div>
                       <p className="text-tower-muted text-[10px] m-0">
-                        {km} км · {floors.toLocaleString()} этажей
+                        {zone.id === "upper" ? "Верхняя граница неизвестна" : `${km} км · ${floors} этажей`}
                       </p>
                     </div>
                   </div>
@@ -174,10 +178,13 @@ export default function TowerPage() {
         </div>
       </section>
 
-      {/* Key sections */}
+      <details className="mb-6"><summary>Жизнеобеспечение и несущие конструкции</summary><Records blocks={systems}/></details>
+      <details className="mb-6"><summary>Три Вавилона и условия в шести зонах</summary>
+        {[...babylonParts,...towerZones].map(item => <article key={item.id} className="reference my-4"><h2>{item.name}</h2><p>{item.description}</p></article>)}
+      </details>
       <section>
         <h2 className="font-mono text-tower-text text-lg font-semibold mb-6 m-0">
-          Ключевые секции
+          Секции · {filteredSections.length}
         </h2>
 
         {/* Search */}
@@ -194,7 +201,7 @@ export default function TowerPage() {
           </svg>
           <input
             type="text"
-            placeholder="Поиск по названию секции..."
+            placeholder="Название или номер этажа…"
             value={sectionSearch}
             onChange={(e) => setSectionSearch(e.target.value)}
             className="w-full pl-9 pr-8 py-2.5 rounded-lg font-mono text-[12px] text-tower-text bg-tower-surface border border-tower-border placeholder:text-tower-muted/40 focus:outline-none focus:border-tower-rust/40 focus:shadow-[0_0_12px_rgba(139,69,19,0.1)] transition-all duration-200"
@@ -268,7 +275,7 @@ export default function TowerPage() {
                         </h4>
                         <FloorIndicator floors={section.floors} color={group.color} />
                       </div>
-                      <p className="text-tower-muted text-xs leading-relaxed m-0">
+                      <p className="text-tower-muted text-sm whitespace-pre-line leading-relaxed m-0">
                         {section.description}
                       </p>
                     </div>

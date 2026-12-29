@@ -51,7 +51,7 @@ export default function TowerPreview() {
                   Архитектура Башни
                 </h2>
                 <p className="text-tower-muted text-xs mt-1 m-0">
-                  120 км мегаструктура, 3 вложенные части, 6 зон
+                  ≈100 км завершённых этажей, 3 вложенные части, 6 зон
                 </p>
               </div>
               <Link

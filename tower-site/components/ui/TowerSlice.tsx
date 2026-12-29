@@ -89,7 +89,7 @@ export default function TowerSlice({
                 height={zoneHeight}
                 fill={`url(#zone-grad-${zone.id})`}
               >
-                <title>{`${zone.name} (${zone.floorStart}–${zone.floorEnd})`}</title>
+                <title>{`${zone.name} (${zone.floorStart}–${zone.floorEnd} по проекту)`}</title>
               </rect>
             );
           })}
@@ -144,7 +144,7 @@ export default function TowerSlice({
                       : undefined
                   }
                 >
-                  <title>{`${part.name} (${part.floorStart}–${part.floorEnd} этажей)`}</title>
+                  <title>{`${part.name} (${part.floorStart}–${part.floorEnd} этажей по проекту)`}</title>
                 </path>
               );
             })}
@@ -192,7 +192,7 @@ export default function TowerSlice({
                       {zone.name}
                     </p>
                     <p className="text-[9px] font-mono text-tower-muted leading-tight m-0">
-                      {zone.floorStart}–{zone.floorEnd}
+                      {zone.id === "upper" ? "выше 8000" : `${zone.floorStart}–${zone.floorEnd}`}
                     </p>
                   </div>
                 </div>
@@ -210,7 +210,7 @@ export default function TowerSlice({
                   {zone.name}
                 </span>
                 <span className="text-[8px] font-mono text-tower-muted whitespace-nowrap leading-tight">
-                  {zone.floorStart}–{zone.floorEnd}
+                  {zone.id === "upper" ? "выше 8000" : `${zone.floorStart}–${zone.floorEnd}`}
                 </span>
               </div>
             ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import React from "react";
 import {
   Creature,
@@ -15,14 +16,6 @@ interface CreatureCardProps {
   creature: Creature;
 }
 
-const encounterBarColors = [
-  "rgba(255,255,255,0.06)",
-  "#22c55e",
-  "#84cc16",
-  "#eab308",
-  "#f97316",
-  "#dc2626",
-];
 
 function lerpColor(a: string, b: string, t: number): string {
   const ar = parseInt(a.slice(1, 3), 16);
@@ -42,9 +35,9 @@ function EncounterBar({ label, icon, value }: { label: string; icon: React.React
   const color = lerpColor("#22c55e", "#dc2626", t);
   return (
     <div className="flex items-center gap-1.5 min-w-0">
-      <span className="text-[9px] text-tower-muted/50 flex items-center gap-1 w-[90px] shrink-0">
+      <span className="text-[9px] text-tower-muted flex items-center gap-1 w-[90px] shrink-0">
         {icon}
-        <span className="text-[9px] text-tower-muted/40 whitespace-nowrap">{label}</span>
+        <span className="text-[11px] text-tower-muted whitespace-nowrap">{label}</span>
       </span>
       <div className="flex-1 h-1 rounded-full bg-white/[0.06] overflow-hidden">
         <div
@@ -55,7 +48,7 @@ function EncounterBar({ label, icon, value }: { label: string; icon: React.React
           }}
         />
       </div>
-      <span className="text-[9px] font-mono shrink-0 w-3 text-right" style={{ color }}>
+      <span className="text-[11px] font-mono shrink-0 w-3 text-right" style={{ color }}>
         {value}
       </span>
     </div>
@@ -71,7 +64,7 @@ export default function CreatureCard({ creature }: CreatureCardProps) {
 
   return (
     <div
-      className="relative rounded-lg border border-tower-border bg-tower-surface overflow-hidden transition-shadow duration-300 hover:shadow-lg"
+      id={`creature-${creature.id}`} className="relative rounded-lg border border-tower-border bg-tower-surface overflow-hidden transition-shadow duration-300 hover:shadow-lg"
       style={{
         borderLeftWidth: "2px",
         borderLeftColor: `${catColor}60`,
@@ -79,7 +72,7 @@ export default function CreatureCard({ creature }: CreatureCardProps) {
     >
       {/* Image */}
       <div className="relative w-full aspect-[16/9] overflow-hidden card-image-vhs">
-        <img
+        <Image fill unoptimized
           src={imgSrc}
           alt={creature.name}
           className="w-full h-full object-cover"
@@ -166,19 +159,17 @@ export default function CreatureCard({ creature }: CreatureCardProps) {
               borderLeftColor: dColor,
             }}
           >
-            {dangerLabels[creature.dangerLevel]}
+            {dangerLabels[creature.dangerLevel]} · {creature.dangerLevel}/5
           </span>
         </div>
 
-        {/* Description */}
-        <p className="text-tower-muted text-xs leading-relaxed mb-3 m-0">
-          {creature.description}
-        </p>
+        <p className="mb-2 text-sm">{creature.classification}</p>
+        <details><summary>Описание</summary><p className="text-tower-text text-sm whitespace-pre-line leading-relaxed">{creature.description}</p></details>
 
         {/* Encounter probability */}
         <div className="flex flex-col gap-1.5 mb-3 p-2.5 rounded-md border border-tower-border/50 bg-white/[0.02]">
-          <p className="text-[9px] font-mono text-tower-muted/40 uppercase tracking-widest m-0 mb-0.5">
-            Вероятность встречи
+          <p className="text-[11px] font-mono text-tower-muted uppercase tracking-widest m-0 mb-0.5">
+            Встречаемость · баллы из 5
           </p>
           <EncounterBar
             label="Верхние этажи"
@@ -209,19 +200,7 @@ export default function CreatureCard({ creature }: CreatureCardProps) {
           />
         </div>
 
-        {/* Tags */}
-        {creature.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {creature.tags.map((tag) => (
-              <span
-                key={tag}
-                className="px-2 py-0.5 rounded-full text-[9px] font-mono text-tower-muted/60 border border-tower-border/50"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
+        {creature.id === "csu" && <a className="index-link text-sm" href="/lore#csu-nodes">Истории 16 узлов →</a>}
       </div>
     </div>
   );

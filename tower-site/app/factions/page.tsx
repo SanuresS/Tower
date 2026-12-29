@@ -3,6 +3,8 @@
 import React, { useState, useMemo, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import PageContainer from "@/components/layout/PageContainer";
+import Records from "@/components/ui/Records";
+import societies from "@/data/societies.json";
 import FactionCard from "@/components/ui/FactionCard";
 import {
   factions,
@@ -27,7 +29,7 @@ function FactionsContent() {
 
   const filtered = useMemo(() => {
     return factions.filter((f) => {
-      if (query && !f.name.toLowerCase().includes(query)) return false;
+      if (query && !f.name.replaceAll("́","").toLowerCase().includes(query.replaceAll("́",""))) return false;
       if (selectedZone !== "all" && f.zone !== selectedZone) return false;
       return true;
     });
@@ -38,7 +40,7 @@ function FactionsContent() {
   const scrollToFaction = useCallback((factionId: string) => {
     const el = document.getElementById(`faction-${factionId}`);
     if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.scrollIntoView({ behavior: "instant", block: "start" });
       setHighlightedId(factionId);
       setTimeout(() => setHighlightedId(null), 6000);
     }
@@ -59,9 +61,9 @@ function FactionsContent() {
   return (
     <PageContainer
       title="Фракции"
-      subtitle={`${factions.length} объединений, населяющих Башню`}
+      subtitle={`${factions.length} статей об обществах и верованиях. Подробная история, устройство и торговля — в полных статьях.`}
     >
-      {/* Filters */}
+      <details className="mb-5"><summary>Регионы и типы поселений</summary><Records blocks={societies}/></details>
       <div className="space-y-3 mb-8">
         {/* Search */}
         <div className="relative">

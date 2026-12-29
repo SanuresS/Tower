@@ -56,17 +56,17 @@ export default function HeroSection() {
         </p>
 
         <h1
-          className="glitch-text text-4xl md:text-6xl lg:text-7xl font-mono text-tower-text font-bold tracking-tight leading-none mb-6"
+          className="glitch-text text-[clamp(1.35rem,7vw,2.25rem)] md:text-6xl lg:text-7xl font-mono text-tower-text font-bold tracking-tight leading-none mb-6"
           data-text="ВАВИЛОНСКАЯ БАШНЯ"
         >
           ВАВИЛОНСКАЯ БАШНЯ
         </h1>
 
         <p className="text-tower-muted text-base md:text-lg leading-relaxed mb-8 max-w-xl mx-auto">
-          Подобно самой бездушной серой мегаструктуре, людей окружает бездушный серый мир.
+          Над Башней парит неподвижное тело. Исходящее от него Поле люди называют Голосом Бога.
           <br />
           <span className="text-tower-rust">
-            Мир, в котором суициднулся Бог
+            Кто зовёт их наверх?
           </span>
         </p>
 

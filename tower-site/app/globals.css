@@ -6,8 +6,8 @@
   --color-tower-surface-hover: #1a1a1a;
   --color-tower-border: #2a2a2a;
   --color-tower-text: #d4d4d4;
-  --color-tower-muted: #737373;
-  --color-tower-rust: #8b4513;
+  --color-tower-muted: #a1a1a1;
+  --color-tower-rust: #c57841;
   --color-tower-amber: #b8860b;
   --color-tower-biolum: #22c55e;
   --color-tower-glow: #0ea5e9;
@@ -270,7 +270,7 @@ body {
 .zone-upper { --zone-color: #94a3b8; }
 .zone-middle { --zone-color: #b8860b; }
 .zone-buffer { --zone-color: #dc2626; }
-.zone-lower { --zone-color: #737373; }
+.zone-lower { --zone-color: #a1a1a1; }
 .zone-life { --zone-color: #22c55e; }
 .zone-deep { --zone-color: #1a1a1a; }
 
@@ -708,4 +708,20 @@ body {
     opacity: 1 !important;
     transform: none !important;
   }
+}
+
+.reference, .records { max-width: 52rem; margin-inline: auto; line-height: 1.7; overflow-wrap: anywhere; }
+.reference h2 { font: bold 1.24rem var(--font-mono); margin: 2rem 0 1rem; }
+.records p { margin: 1.1rem 0; white-space: pre-line; }
+.records table { width: 100%; margin: 1rem 0; font-size: .9rem; }
+.records th, .records td { text-align: left; vertical-align: top; border: 1px solid #393939; padding: .6rem; min-width: 7rem; }
+.records thead { background: #211a15; color: #efb07b; }
+.reference a, .index-link { color: #efb07b; text-decoration: underline; text-underline-offset: .25em; }
+details { border-top: 1px solid #363636; padding: .75rem 0; }
+summary { color: #e4a775; cursor: pointer; }
+details[open] summary { margin-bottom: .75rem; }
+[id] { scroll-margin-top: 5rem; }
+[id^=creature-]:target { outline: 2px solid #e4a775; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }

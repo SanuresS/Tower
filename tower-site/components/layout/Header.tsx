@@ -12,6 +12,7 @@ const menuItems = [
   { key: "/bestiary", label: <Link href="/bestiary">Существа</Link> },
   { key: "/factions", label: <Link href="/factions">Фракции</Link> },
   { key: "/cities", label: <Link href="/cities">Города</Link> },
+  { key: "/economy", label: <Link href="/economy">Экономика</Link> },
 ];
 
 export default function Header() {
@@ -33,7 +34,7 @@ export default function Header() {
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden md:block flex-1">
+        <nav className="hidden lg:block flex-1">
           <Menu
             mode="horizontal"
             selectedKeys={[activeKey]}
@@ -45,9 +46,9 @@ export default function Header() {
 
         {/* Mobile burger */}
         <button
-          className="md:hidden ml-auto text-tower-muted hover:text-tower-text transition-colors"
+          className="lg:hidden ml-auto text-tower-muted hover:text-tower-text transition-colors"
           onClick={() => setMobileOpen(!mobileOpen)}
-          aria-label="Меню"
+          aria-label="Меню" aria-expanded={mobileOpen}
         >
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
             {mobileOpen ? (
@@ -70,7 +71,7 @@ export default function Header() {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <nav className="md:hidden border-t border-tower-border bg-tower-bg">
+        <nav className="lg:hidden border-t border-tower-border bg-tower-bg">
           <Menu
             mode="vertical"
             selectedKeys={[activeKey]}

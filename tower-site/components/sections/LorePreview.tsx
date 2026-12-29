@@ -41,7 +41,7 @@ export default function LorePreview() {
               Лор мира
             </h2>
             <p className="text-tower-muted text-xs mt-1 m-0">
-              От утопии к апокалипсису и обратно
+              От строительства до Возрождения
             </p>
           </div>
           <Link

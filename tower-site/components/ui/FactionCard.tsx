@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { cities } from "@/data/cities";
 import Link from "next/link";
 import {
   Faction,
@@ -108,7 +109,7 @@ export default function FactionCard({ faction, highlighted }: FactionCardProps) 
               </span>
             </div>
             {tagline && (
-              <p className="text-tower-muted/50 text-[11px] italic mt-0.5 m-0 leading-snug">
+              <p className="text-tower-muted text-[11px] italic mt-0.5 m-0 leading-snug">
                 {tagline}
               </p>
             )}
@@ -154,7 +155,7 @@ export default function FactionCard({ faction, highlighted }: FactionCardProps) 
               border: "1px solid rgba(255,255,255,0.08)",
             }}
           >
-            <span className="text-[9px] opacity-50">Население:</span>
+            <span className="text-[11px] opacity-50">Охват:</span>
             {faction.population}
           </span>
         </div>
@@ -164,66 +165,21 @@ export default function FactionCard({ faction, highlighted }: FactionCardProps) 
           <div className="mb-4 p-3 rounded-md border border-tower-border/50" style={{ backgroundColor: `${zColor}06` }}>
             <div className="flex items-center gap-2 mb-2.5">
               <div className="h-px flex-1" style={{ backgroundColor: `${zColor}20` }} />
-              <p className="text-[9px] font-mono uppercase tracking-widest m-0" style={{ color: `${zColor}80` }}>
-                Города и поселения
+              <p className="text-[11px] font-mono uppercase tracking-widest m-0" style={{ color: `${zColor}80` }}>
+                {faction.type === "religion" ? "Центры" : "Города и поселения"}
               </p>
               <div className="h-px flex-1" style={{ backgroundColor: `${zColor}20` }} />
             </div>
 
-            {/* Capital */}
-            <div className="flex items-center gap-2 mb-1.5">
-              <span
-                className="w-2 h-2 rounded-full shrink-0"
-                style={{ backgroundColor: "#b8860b" }}
-              />
-              {(() => {
-                const cityId = faction.cityIds[0] ?? null;
-                return cityId ? (
-                  <Link
-                    href={`/cities?highlight=${cityId}`}
-                    className="text-[12px] font-mono font-semibold text-tower-amber/90 hover:text-tower-amber hover:underline transition-colors"
-                  >
-                    {faction.cities[0]}
-                  </Link>
-                ) : (
-                  <span className="text-[12px] font-mono font-semibold text-tower-text/90">
-                    {faction.cities[0]}
-                  </span>
-                );
-              })()}
-              <span className="text-[8px] font-mono text-tower-amber/50 uppercase tracking-wider">
-                столица
-              </span>
+            <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+              {faction.cities.map((name, i) => {
+                const city = cities.find(c => c.id === faction.cityIds[i]);
+                if (!city) return <span key={name}>{name}</span>;
+                return <Link key={city.id} className="index-link" href={`/cities?highlight=${city.id}`}>
+                  {name}{faction.type !== "religion" && city.specialization.includes("capital") && " · столица"}
+                </Link>;
+              })}
             </div>
-
-            {/* Other cities */}
-            {faction.cities.length > 1 && (
-              <div className="flex flex-wrap gap-x-3 gap-y-1 pl-0.5">
-                {faction.cities.slice(1).map((city, i) => {
-                  const cityId = faction.cityIds[i + 1] ?? null;
-                  return (
-                    <span key={i} className="flex items-center gap-1.5">
-                      <span
-                        className="w-1.5 h-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: zColor, opacity: 0.5 }}
-                      />
-                      {cityId ? (
-                        <Link
-                          href={`/cities?highlight=${cityId}`}
-                          className="text-[12px] font-mono text-tower-amber/70 hover:text-tower-amber hover:underline transition-colors"
-                        >
-                          {city}
-                        </Link>
-                      ) : (
-                        <span className="text-[12px] font-mono text-tower-text/80">
-                          {city}
-                        </span>
-                      )}
-                    </span>
-                  );
-                })}
-              </div>
-            )}
           </div>
         )}
 
@@ -240,7 +196,7 @@ export default function FactionCard({ faction, highlighted }: FactionCardProps) 
                 <div className={hasMilitary || hasRelations ? "mb-3" : ""}>
                   <div className="flex items-center gap-2 mb-2">
                     <div className="h-px flex-1 bg-white/[0.06]" />
-                    <p className="text-[9px] font-mono uppercase tracking-widest m-0 text-tower-muted/50">
+                    <p className="text-[11px] font-mono uppercase tracking-widest m-0 text-tower-muted">
                       Под крышей клана
                     </p>
                     <div className="h-px flex-1 bg-white/[0.06]" />
@@ -248,7 +204,7 @@ export default function FactionCard({ faction, highlighted }: FactionCardProps) 
                   <div className="flex flex-wrap gap-x-3 gap-y-1 pl-0.5">
                     {faction.protectedCommunities!.map((community, i) => (
                       <span key={i} className="flex items-center gap-1.5">
-                        <span className="text-tower-muted/40 text-[10px] shrink-0">◇</span>
+                        <span className="text-tower-muted text-[10px] shrink-0">◇</span>
                         {community.id ? (
                           <Link
                             href={`/cities?highlight=${community.id}`}
@@ -274,7 +230,7 @@ export default function FactionCard({ faction, highlighted }: FactionCardProps) 
                     <path d="M8 1L10 5H14L11 8L12 12L8 10L4 12L5 8L2 5H6L8 1Z" stroke="currentColor" strokeWidth="1" fill="none" className="text-tower-muted" />
                   </svg>
                   <div className="h-px flex-1 bg-white/[0.06]" />
-                  <p className="text-[9px] font-mono uppercase tracking-widest m-0 text-tower-muted/50">
+                  <p className="text-[11px] font-mono uppercase tracking-widest m-0 text-tower-muted">
                     Военные формирования
                   </p>
                   <div className="h-px flex-1 bg-white/[0.06]" />
@@ -287,14 +243,14 @@ export default function FactionCard({ faction, highlighted }: FactionCardProps) 
                           <span className="text-[12px] font-mono font-medium text-tower-text/80">
                             {unit.name}
                           </span>
-                          <span className="text-[10px] font-mono text-tower-muted/60 shrink-0">
-                            {unit.count} человек
+                          <span className="text-[10px] font-mono text-tower-muted shrink-0">
+                            {unit.count}
                           </span>
                         </div>
                         <div className="flex gap-3">
                           <div className="flex flex-col gap-0.5 flex-1 min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-[8px] font-mono text-tower-muted/40 w-[52px] text-left shrink-0">Мобильность</span>
+                              <span className="text-[11px] font-mono text-tower-muted w-[78px] text-left shrink-0">Мобильность</span>
                               <div className="flex gap-0.5">
                                 {([1, 2, 3, 4, 5] as const).map((pos) => {
                                   const val = unit.mobility;
@@ -312,7 +268,7 @@ export default function FactionCard({ faction, highlighted }: FactionCardProps) 
                               </div>
                             </div>
                             <div className="flex items-center gap-1.5">
-                              <span className="text-[8px] font-mono text-tower-muted/40 w-[52px] text-left shrink-0">Организация</span>
+                              <span className="text-[11px] font-mono text-tower-muted w-[78px] text-left shrink-0">Организация</span>
                               <div className="flex gap-0.5">
                                 {([1, 2, 3, 4, 5] as const).map((pos) => {
                                   const val = unit.organization;
@@ -330,7 +286,7 @@ export default function FactionCard({ faction, highlighted }: FactionCardProps) 
                               </div>
                             </div>
                             <div className="flex items-center gap-1.5">
-                              <span className="text-[8px] font-mono text-tower-muted/40 w-[52px] text-left shrink-0">Вооружение</span>
+                              <span className="text-[11px] font-mono text-tower-muted w-[78px] text-left shrink-0">Вооружение</span>
                               <div className="flex gap-0.5">
                                 {([1, 2, 3, 4, 5] as const).map((pos) => {
                                   const val = unit.weaponLevel;
@@ -348,7 +304,7 @@ export default function FactionCard({ faction, highlighted }: FactionCardProps) 
                               </div>
                             </div>
                           </div>
-                          <span className="text-[10px] font-mono text-tower-muted/50 self-center hidden sm:inline max-w-[140px] text-right leading-snug">
+                          <span className="text-[10px] font-mono text-tower-muted self-center hidden sm:inline max-w-[140px] text-right leading-snug">
                             {unit.role}
                           </span>
                         </div>
@@ -369,7 +325,7 @@ export default function FactionCard({ faction, highlighted }: FactionCardProps) 
                     <line x1="8" y1="8" x2="8" y2="8" stroke="currentColor" strokeWidth="1" className="text-tower-muted" />
                   </svg>
                   <div className="h-px flex-1 bg-white/[0.06]" />
-                  <p className="text-[9px] font-mono uppercase tracking-widest m-0 text-tower-muted/50">
+                  <p className="text-[11px] font-mono uppercase tracking-widest m-0 text-tower-muted">
                     Отношения
                   </p>
                   <div className="h-px flex-1 bg-white/[0.06]" />
@@ -383,7 +339,7 @@ export default function FactionCard({ faction, highlighted }: FactionCardProps) 
                         <div key={i} className="group/rel" title={rel.summary}>
                           <div className="flex items-center gap-2">
                             <span className="text-[11px] font-mono text-tower-text/70 w-24 shrink-0 truncate">
-                              {cleanName}
+                              <Link className="index-link" href={`/archive/${rel.targetId}`}>{cleanName}</Link>
                             </span>
                             <div className="flex gap-0.5 flex-1">
                               {relationToneOrder.map((tone, j) => (
@@ -400,7 +356,7 @@ export default function FactionCard({ faction, highlighted }: FactionCardProps) 
                               ))}
                             </div>
                             <span
-                              className="text-[9px] font-mono shrink-0 w-20 text-right"
+                              className="text-[11px] font-mono shrink-0 w-24 text-right"
                               style={{ color: relationToneColors[rel.tone] }}
                             >
                               {relationToneLabels[rel.tone]}
@@ -422,6 +378,7 @@ export default function FactionCard({ faction, highlighted }: FactionCardProps) 
         <p className="text-tower-muted text-[13px] leading-[1.7] m-0">
           {faction.description}
         </p>
+        {faction.hasArchive && <Link className="index-link block mt-4 text-sm" href={`/archive/${faction.id}`}>Открыть полную статью →</Link>}
       </div>
     </div>
   );

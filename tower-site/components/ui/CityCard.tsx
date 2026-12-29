@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import React from "react";
 import Link from "next/link";
 import {
@@ -121,7 +122,7 @@ function MetricBar({
     : lerpColor(gradientFrom, gradientTo, t);
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[11px] font-mono text-tower-muted/60 w-28 shrink-0">{label}</span>
+      <span className="text-[11px] font-mono text-tower-muted w-28 shrink-0">{label}</span>
       <div className="flex-1 h-1 rounded-full bg-white/[0.06] overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-500"
@@ -185,7 +186,7 @@ function ReligionPie({ religions }: { religions: { religion: Religion; percent: 
               className="inline-block w-1.5 h-1.5 rounded-full shrink-0"
               style={{ backgroundColor: religionColors[r.religion] ?? "#555" }}
             />
-            <span className="text-tower-muted/40">{r.percent}%</span>
+            <span className="text-tower-muted">{r.percent}%</span>
             <span>{religionLabels[r.religion]}</span>
           </span>
         ))}
@@ -198,10 +199,10 @@ export default function CityCard({ city, highlighted }: CityCardProps) {
   const zColor = cityZoneColors[city.zone];
   const primarySpec = city.specialization[0] ?? "none";
   const activeSpecs = city.specialization.filter((s) => s !== "none");
-  const factionId = city.factionId ?? null;
+  const factionId = city.factionId === "independent" ? null : city.factionId;
   const dots = sizeDots[city.size] ?? 3;
   const sizeLabel = sizeLabels[city.size] ?? city.size;
-  const imgSrc = city.image || "/pictures/none.png";
+  const imgSrc = city.image;
 
   return (
     <div
@@ -213,9 +214,9 @@ export default function CityCard({ city, highlighted }: CityCardProps) {
         ["--zone-glow" as string]: zColor,
       }}
     >
-      {/* Image */}
+      {imgSrc && (
       <div className="relative w-full aspect-[16/9] overflow-hidden card-image-vhs">
-        <img
+        <Image fill unoptimized
           src={imgSrc}
           alt={city.name}
           className="w-full h-full object-cover"
@@ -231,6 +232,7 @@ export default function CityCard({ city, highlighted }: CityCardProps) {
         <div className="vhs-head-switch" />
       </div>
 
+      )}
       {/* Top accent stripe */}
       <div
         className="h-[3px] w-full"
@@ -367,7 +369,7 @@ export default function CityCard({ city, highlighted }: CityCardProps) {
           <div className="flex items-center gap-2 mb-2.5">
             <div className="h-px flex-1 bg-white/[0.06]" />
             <p className="text-[9px] font-mono uppercase tracking-widest m-0 text-tower-muted/50">
-              Показатели и религии
+              Показатели и убеждения
             </p>
             <div className="h-px flex-1 bg-white/[0.06]" />
           </div>
@@ -388,11 +390,11 @@ export default function CityCard({ city, highlighted }: CityCardProps) {
               gradientTo="#22c55e"
             />
             <MetricBar
-              label="Контроль Преступности"
+              label="Преступность"
               value={city.crimeLevel}
-              gradientFrom="#dc2626"
+              gradientFrom="#22c55e"
               gradientMid="#facc15"
-              gradientTo="#22c55e"
+              gradientTo="#dc2626"
             />
           </div>
 
@@ -406,9 +408,7 @@ export default function CityCard({ city, highlighted }: CityCardProps) {
         </div>
 
         {/* Description */}
-        <p className="text-tower-muted text-[13px] leading-[1.7] m-0">
-          {city.description}
-        </p>
+        <details><summary>Описание</summary><p className="text-tower-text text-sm whitespace-pre-line leading-relaxed">{city.description}</p></details>
       </div>
     </div>
   );

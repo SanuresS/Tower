@@ -23,6 +23,7 @@ const categories: (CreatureCategory | "all")[] = [
   "mutant",
   "chtonic",
   "mechanical",
+  "other",
 ];
 
 const dangerLevels: (number | "all")[] = ["all", 1, 2, 3, 4, 5];
@@ -30,6 +31,7 @@ const dangerLevels: (number | "all")[] = ["all", 1, 2, 3, 4, 5];
 export default function BestiaryPage() {
   const [selectedCategory, setSelectedCategory] = useState<CreatureCategory | "all">("all");
   const [selectedHabitat, setSelectedHabitat] = useState<HabitatZone | "all">("all");
+  const [encounter, setEncounter] = useState<"upper" | "middle" | "lower" | "all">("all");
   const [selectedDanger, setSelectedDanger] = useState<number | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -38,22 +40,24 @@ export default function BestiaryPage() {
   const filtered = useMemo(() => {
     return creatures
       .filter((c) => {
-        if (query && !c.name.toLowerCase().includes(query)) return false;
+        if (query && !`${c.name} ${c.classification} ${c.description}`.toLowerCase().includes(query)) return false;
         if (selectedCategory !== "all" && c.category !== selectedCategory) return false;
         if (selectedHabitat !== "all" && c.habitat !== selectedHabitat) return false;
+        if (encounter !== "all" && !c.encounter[encounter]) return false;
         if (selectedDanger !== "all" && c.dangerLevel !== selectedDanger) return false;
         return true;
       })
       .sort((a, b) => a.name.localeCompare(b.name, "ru"));
-  }, [query, selectedCategory, selectedHabitat, selectedDanger]);
+  }, [query, selectedCategory, selectedHabitat, selectedDanger, encounter]);
 
-  const hasFilters = query !== "" || selectedCategory !== "all" || selectedHabitat !== "all" || selectedDanger !== "all";
+  const hasFilters = encounter !== "all" || query !== "" || selectedCategory !== "all" || selectedHabitat !== "all" || selectedDanger !== "all";
 
   function resetFilters() {
     setSearchQuery("");
     setSelectedCategory("all");
     setSelectedHabitat("all");
     setSelectedDanger("all");
+    setEncounter("all");
   }
 
   function countByCategory(cat: CreatureCategory | "all") {
@@ -73,7 +77,7 @@ export default function BestiaryPage() {
   return (
     <PageContainer
       title="Существа"
-      subtitle={`${creatures.length} существ, обитающих в разных зонах Башни`}
+      subtitle={`${creatures.length} сущностей. Баллы демоверсии — опасность 1–5, встречаемость 0–5. Ареал указан по таблице, исключения — в описаниях.`}
     >
       {/* Filters */}
       <div className="space-y-4 mb-8">
@@ -91,7 +95,7 @@ export default function BestiaryPage() {
           </svg>
           <input
             type="text"
-            placeholder="Поиск по названию..."
+            placeholder="Поиск по названию и описанию..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-8 py-2.5 rounded-lg font-mono text-[12px] text-tower-text bg-tower-surface border border-tower-border placeholder:text-tower-muted/40 focus:outline-none focus:border-tower-rust/40 focus:shadow-[0_0_12px_rgba(139,69,19,0.1)] transition-all duration-200"
@@ -136,7 +140,7 @@ export default function BestiaryPage() {
             Зона обитания
           </p>
           <div className="flex flex-wrap gap-1.5">
-            {habitatOrder.map((h) => {
+            {(["all", ...habitatOrder] as const).map((h) => {
               const color = h === "all" ? "#94a3b8" : habitatColors[h];
               const count = countByHabitat(h);
               if (count === 0 && h !== "all") return null;
@@ -154,7 +158,14 @@ export default function BestiaryPage() {
           </div>
         </div>
 
-        {/* Danger level */}
+        <label className="block text-sm">Встречаемость выше нуля
+          <select className="ml-3 bg-tower-surface p-2" value={encounter} onChange={e => setEncounter(e.target.value as typeof encounter)}>
+            <option value="all">Без ограничения</option>
+            <option value="upper">Верхние этажи</option>
+            <option value="middle">Средние этажи</option>
+            <option value="lower">Нижние этажи</option>
+          </select>
+        </label>
         <div>
           <p className="text-[10px] font-mono text-tower-muted/60 uppercase tracking-widest mb-2 m-0">
             Уровень опасности

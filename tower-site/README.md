@@ -47,3 +47,11 @@ npm run start
 - [Документация Next.js](https://nextjs.org/docs)
 - [Документация Ant Design](https://ant.design/components/overview)
 - [Развёртывание Next.js](https://nextjs.org/docs/app/building-your-application/deploying)
+
+## Публикация сайта
+
+Сайт развёрнут на Vercel через интеграцию с GitHub.
+
+Публичный адрес: [tower-tau-eight.vercel.app](https://tower-tau-eight.vercel.app/).
+
+Обновление опубликованного сайта выполняет владелец проекта лично после окончательного одобрения работы нейросети. ИИ подготавливает изменения и проверяет их локально. Публикация на Vercel, отправка изменений в GitHub и другие действия, способные запустить развёртывание, остаются за владельцем проекта.

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import chronology from "@/data/chronology.json";
 import { Tabs } from "antd";
 import PageContainer from "@/components/layout/PageContainer";
 import {
@@ -50,7 +51,7 @@ export default function LorePage() {
           }
         });
       },
-      { threshold: 0.1, rootMargin: "0px 0px -40px 0px" }
+      { threshold: 0.01, rootMargin: "0px 0px -40px 0px" }
     );
 
     sectionRefs.current.forEach((el) => {
@@ -63,7 +64,7 @@ export default function LorePage() {
   return (
     <PageContainer
       title="Лор мира"
-      subtitle="История Вавилонской Башни от рождения до возрождения"
+      subtitle="Год 0 — начало апокалипсиса. Великая изоляция закончилась в 500 году. Дата начала игры неизвестна."
     >
       <Tabs
         activeKey={activeTab}
@@ -147,7 +148,7 @@ export default function LorePage() {
                         </p>
 
                         {/* Title */}
-                        <h2 className="font-mono text-tower-text text-lg font-semibold mb-3 m-0">
+                        <h2 id={section.id} className="font-mono text-tower-text text-lg font-semibold mb-3 m-0">
                           {section.title}
                         </h2>
 
@@ -160,7 +161,10 @@ export default function LorePage() {
                           ))}
                         </div>
 
-                        {/* Quote */}
+                        <div className="flex flex-wrap gap-3 text-sm mt-4">
+                          {section.relatedFactions?.map(id => <Link className="index-link" key={id} href={`/factions?highlight=${id}`}>{factionMap.get(id)}</Link>)}
+                          {section.relatedCreatures?.map(id => <Link className="index-link" key={id} href={`/bestiary#creature-${id}`}>{creatureMap.get(id)}</Link>)}
+                        </div>
                         {section.quote && (
                           <div
                             className="lore-quote"
@@ -179,6 +183,21 @@ export default function LorePage() {
                 })}
               </div>
             ),
+          },
+          {
+            key: "chronology",
+            label: "Хронология",
+            children: <article className="reference">
+              <p>«450 лет Умирающего Бога» — народное название периода 0–500. Даты в преданиях и хрониках могут расходиться.</p>
+              {chronology.map((event,i) => <React.Fragment key={event.title}>
+                {chronology[i-1]?.region !== event.region && <h2>{event.region}</h2>}
+                <details>
+                  <summary><b>{event.date}</b> · {event.title}</summary>
+                  <p>{event.excerpt}</p>
+                  {event.owner && <Link href={`/archive/${event.owner}`}>История общества →</Link>}
+                </details>
+              </React.Fragment>)}
+            </article>
           },
           {
             key: "terms",
@@ -328,7 +347,7 @@ export default function LorePage() {
                               return (
                                 <Link
                                   key={cId}
-                                  href={`/bestiary?highlight=${cId}`}
+                                  href={`/bestiary#creature-${cId}`}
                                   className="lore-badge"
                                   style={{
                                     borderColor: "rgba(220, 38, 38, 0.25)",
