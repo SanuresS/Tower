@@ -1,195 +1,167 @@
 "use client";
-
-import React, { useState, useMemo, useEffect, useCallback, Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import PageContainer from "@/components/layout/PageContainer";
+import FilterBar, { useFilters } from "@/components/ui/FilterBar";
+import { Faith, Unit } from "@/components/ui/Politics";
+import { cities } from "@/data/cities";
+import Seal from "@/components/ui/Seal";
 import Records from "@/components/ui/Records";
+import PageContainer from "@/components/layout/PageContainer";
 import societies from "@/data/societies.json";
-import FactionCard from "@/components/ui/FactionCard";
-import {
-  factions,
-  locationLabels,
-  locationColors,
-  LocationZone,
-} from "@/data/factions";
-import { getFilterStyle } from "@/lib/filters";
-
-const locationZones: LocationZone[] = ["lower", "middle", "special"];
-const sectsColor = locationColors.sects;
-
-function FactionsContent() {
-  const searchParams = useSearchParams();
-  const highlightId = searchParams.get("highlight");
-
-  const [selectedZone, setSelectedZone] = useState<LocationZone | "all">("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [highlightedId, setHighlightedId] = useState<string | null>(null);
-
-  const query = searchQuery.trim().toLowerCase();
-
-  const filtered = useMemo(() => {
-    return factions.filter((f) => {
-      if (query && !f.name.replaceAll("́","").toLowerCase().includes(query.replaceAll("́",""))) return false;
-      if (selectedZone !== "all" && f.zone !== selectedZone) return false;
-      return true;
-    });
-  }, [query, selectedZone]);
-
-  const hasFilters = query !== "" || selectedZone !== "all";
-
-  const scrollToFaction = useCallback((factionId: string) => {
-    const el = document.getElementById(`faction-${factionId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: "instant", block: "start" });
-      setHighlightedId(factionId);
-      setTimeout(() => setHighlightedId(null), 6000);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (highlightId) {
-      const timer = setTimeout(() => scrollToFaction(highlightId), 300);
-      return () => clearTimeout(timer);
-    }
-  }, [highlightId, scrollToFaction]);
-
-  function resetFilters() {
-    setSearchQuery("");
-    setSelectedZone("all");
-  }
-
+import { factions, locationLabels, factionTypeLabels } from "@/data/factions";
+import { normalize } from "@/lib/navigation";
+export default function Factions() {
   return (
     <PageContainer
-      title="Фракции"
-      subtitle={`${factions.length} статей об обществах и верованиях. Подробная история, устройство и торговля — в полных статьях.`}
+      page={4}
+      subtitle="Общества, кланы и верования"
+      art="tihonya.png"
     >
-      <details className="mb-5"><summary>Регионы и типы поселений</summary><Records blocks={societies}/></details>
-      <div className="space-y-3 mb-8">
-        {/* Search */}
-        <div className="relative">
-          <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-            width="14"
-            height="14"
-            viewBox="0 0 16 16"
-            fill="none"
-          >
-            <circle cx="7" cy="7" r="5" stroke="#737373" strokeWidth="1.5" />
-            <path d="M11 11L14 14" stroke="#737373" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          <input
-            type="text"
-            placeholder="Поиск по названию..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-8 py-2.5 rounded-lg font-mono text-[12px] text-tower-text bg-tower-surface border border-tower-border placeholder:text-tower-muted/40 focus:outline-none focus:border-tower-rust/40 focus:shadow-[0_0_12px_rgba(139,69,19,0.1)] transition-all duration-200"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-tower-muted/40 hover:text-tower-muted transition-colors cursor-pointer bg-transparent border-none p-0"
-            >
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
-                <path d="M4 4L12 12M12 4L4 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-            </button>
-          )}
-        </div>
-
-        {/* All button — prominent, centered */}
-        <div className="flex justify-center">
-          <button
-            onClick={() => setSelectedZone("all")}
-            className="px-6 py-2 rounded-full font-mono text-[12px] tracking-wide transition-all duration-200 border cursor-pointer"
-            style={getFilterStyle(selectedZone === "all", "#94a3b8")}
-          >
-            Все
-          </button>
-        </div>
-
-        {/* Divider + Sects button */}
-        <div className="flex items-center gap-4">
-          <div className="h-px flex-1 bg-white/[0.06]" />
-          <button
-            onClick={() => setSelectedZone(selectedZone === "sects" ? "all" : "sects")}
-            className="px-5 py-1.5 rounded-full font-mono text-[11px] transition-all duration-200 cursor-pointer"
-            style={
-              selectedZone === "sects"
-                ? {
-                    backgroundColor: `${sectsColor}15`,
-                    border: `1px solid ${sectsColor}50`,
-                    borderLeftWidth: "3px",
-                    borderLeftColor: sectsColor,
-                    color: sectsColor,
-                  }
-                : {
-                    backgroundColor: "transparent",
-                    border: `1px solid ${sectsColor}20`,
-                    color: "rgba(255,255,255,0.4)",
-                  }
-            }
-          >
-            ✦ Секты ✦
-          </button>
-          <div className="h-px flex-1 bg-white/[0.06]" />
-        </div>
-
-        {/* Zone buttons — same pill style */}
-        <div className="flex justify-center gap-3">
-          {locationZones.map((z) => {
-            const color = locationColors[z];
-            return (
-              <button
-                key={z}
-                onClick={() => setSelectedZone(z)}
-                className="px-5 py-1.5 rounded-full font-mono text-[12px] tracking-wide transition-all duration-200 border cursor-pointer"
-                style={getFilterStyle(selectedZone === z, color)}
-              >
-                {locationLabels[z]}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {hasFilters && (
-        <p className="text-tower-muted text-xs font-mono mb-4 m-0">
-          Найдено: {filtered.length} из {factions.length}
-        </p>
-      )}
-
-      {/* Factions grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {filtered.map((faction) => (
-          <FactionCard
-            key={faction.id}
-            faction={faction}
-            highlighted={highlightedId === faction.id}
-          />
-        ))}
-      </div>
-
-      {filtered.length === 0 && (
-        <div className="text-center py-16">
-          <p className="text-tower-muted text-sm font-mono m-0">
-            Нет фракций, соответствующих фильтрам.
-          </p>
-          <button
-            onClick={resetFilters}
-            className="text-tower-rust text-xs font-mono mt-2 hover:underline cursor-pointer bg-transparent border-none p-0"
-          >
-            Сбросить фильтры
-          </button>
-        </div>
-      )}
+      <Suspense fallback={<p>Загрузка фракций…</p>}>
+        <Selected />
+      </Suspense>
     </PageContainer>
   );
 }
-
-export default function FactionsPage() {
+function Selected() {
+  const id = useSearchParams().get("highlight");
+  return <Directory key={id} id={id} />;
+}
+function Directory({ id }: { id: string | null }) {
+  const f = useFilters(),
+    { query = "", zone, type } = f.values;
+  const rows = factions.filter(
+    (x) =>
+      normalize(x.name).includes(normalize(query)) &&
+      (!zone || x.zone === zone) &&
+      (!type || x.type === type),
+  );
+  useEffect(() => {
+    if (id)
+      document
+        .getElementById("faction-" + id)
+        ?.scrollIntoView({ block: "center" });
+  }, [id]);
   return (
-    <Suspense>
-      <FactionsContent />
-    </Suspense>
+    <>
+      <FilterBar reset={f.reset} count={rows.length} total={factions.length}>
+        {f.input()}
+        {f.select("zone", "Все зоны", locationLabels)}
+        {f.select("type", "Все типы", factionTypeLabels)}
+      </FilterBar>
+      <details>
+        <summary>Регионы и типы поселений</summary>
+        <Records blocks={societies} />
+      </details>
+      <div className="roster">
+        {rows.map((x) => (
+          <section
+            className={id === x.id ? "highlight" : ""}
+            key={x.id}
+            id={"faction-" + x.id}
+          >
+            <Link className="rosterTitle" href={"/archive/" + x.id}>
+              <Seal id={x.id} />
+              <div>
+                <small>{locationLabels[x.zone]}</small>
+                <h3>{x.name} ↗</h3>
+                {factionTypeLabels[x.type]}, {x.population}
+              </div>
+            </Link>
+            <Faith f={x} />
+            <p>
+              {x.description
+                .split(/(?<=\.)\s/)
+                .slice(0, x.description.startsWith("«") ? 2 : 1)
+                .join(" ")}
+            </p>
+            <Summary f={x} />
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
+
+const icons = [
+  "M2 21V10H8V21M8 21V3H16V21M16 21V13H22V21ZM11 7H13M11 11H13M11 15H13",
+  "M3 3L7 4L20 18M21 3L17 4L4 18M3 14L9 20M15 20L21 14",
+  "M12 2L21 6V12Q20 18 12 22Q4 18 3 12V6ZM8 12L11 15L16 9",
+];
+function Summary({ f }: { f: (typeof factions)[number] }) {
+  const entries = [
+    {
+      name: f.type === "religion" ? "Центры" : "Поселения",
+      count: f.cities.length,
+    },
+    { name: "Подразделения", count: f.military?.length },
+    { name: "Под защитой", count: f.protectedCommunities?.length },
+  ];
+  const [active, set] = useState(f.military?.length ? 1 : -1);
+  return (
+    <>
+      <div className="totals">
+        {entries.map(({ name, count }, i) =>
+          count ? (
+            <button
+              key={name}
+              aria-expanded={active === i}
+              onClick={() => set(active === i ? -1 : i)}
+            >
+              <b>
+                <svg
+                  width="23"
+                  height="23"
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                >
+                  <path d={icons[i]} />
+                </svg>
+                {count}
+              </b>
+              {name}
+            </button>
+          ) : null,
+        )}
+      </div>
+      {active === 1 && f.military?.map((m) => <Unit key={m.name} m={m} />)}
+      {active === 0 &&
+        f.cities.map((name, i) => {
+          const c = cities.find((c) => c.id === f.cityIds[i]);
+          return c ? (
+            <Link
+              className="zoneLink"
+              href={"/cities?highlight=" + c.id}
+              key={name}
+            >
+              {name}
+              {c.specialization.includes("capital") ? " (столица)" : ""} ↗
+            </Link>
+          ) : (
+            <p key={name}>{name}</p>
+          );
+        })}
+      {active === 2 &&
+        f.protectedCommunities?.map((c) => (
+          <Link
+            className="zoneLink"
+            href={
+              c.id
+                ? "/cities?highlight=" + c.id
+                : "/archive/" + f.id + "#protected"
+            }
+            key={c.name}
+          >
+            {c.name} ↗
+          </Link>
+        ))}
+      <Link className="openFile" href={"/archive/" + f.id}>
+        Открыть досье　↗
+      </Link>
+    </>
   );
 }

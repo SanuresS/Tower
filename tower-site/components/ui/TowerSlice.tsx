@@ -1,222 +1,93 @@
-"use client";
-
-import React from "react";
 import { TOTAL_FLOORS, towerZones, babylonParts } from "@/data/tower";
-
-interface TowerSliceProps {
-  height?: number;
-  svgWidth?: number;
-  showLabels?: boolean;
-  showBabylons?: boolean;
-}
-
-function floorToY(floor: number, svgHeight: number): number {
-  return ((TOTAL_FLOORS - floor) / TOTAL_FLOORS) * svgHeight;
-}
-
-function getBabylonPath(
-  widthBottom: number,
-  widthTop: number,
-  floorStart: number,
-  floorEnd: number,
-  svgHeight: number,
-  centerX: number
-): string {
-  const yBottom = floorToY(floorStart, svgHeight);
-  const yTop = floorToY(floorEnd, svgHeight);
-  const xLeftBottom = centerX - widthBottom / 2;
-  const xRightBottom = centerX + widthBottom / 2;
-  const xLeftTop = centerX - widthTop / 2;
-  const xRightTop = centerX + widthTop / 2;
-
-  return `M ${xLeftBottom} ${yBottom} L ${xLeftTop} ${yTop} L ${xRightTop} ${yTop} L ${xRightBottom} ${yBottom} Z`;
-}
-
-export default function TowerSlice({
-  height = 400,
-  svgWidth = 200,
-  showLabels = true,
-  showBabylons = true,
-}: TowerSliceProps) {
-  const svgHeight = height;
-  const centerX = svgWidth / 2;
-
+const y = (floor: number) => 400 - (floor / TOTAL_FLOORS) * 370;
+export default function TowerSlice({ active }: { active?: string }) {
+  const zone = towerZones.find((x) => x.id === active);
   return (
-    <div className="flex flex-col md:flex-row gap-4 items-start" style={{ minHeight: svgHeight }}>
-      {/* SVG Tower */}
-      <div className="relative w-full md:w-auto shrink-0 max-w-[240px]">
-        <svg
-          width="100%"
-          height={svgHeight}
-          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-          className="block"
-        >
-          <defs>
-            {towerZones.map((zone) => (
-              <linearGradient
-                key={`grad-${zone.id}`}
-                id={`zone-grad-${zone.id}`}
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop offset="0%" stopColor={zone.color} stopOpacity={0.25} />
-                <stop offset="100%" stopColor={zone.color} stopOpacity={0.1} />
-              </linearGradient>
-            ))}
-            <filter id="tower-glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="2" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
-
-          {/* Zone backgrounds */}
-          {towerZones.map((zone) => {
-            const yTop = floorToY(zone.floorEnd, svgHeight);
-            const yBottom = floorToY(zone.floorStart, svgHeight);
-            const zoneHeight = yBottom - yTop;
-
-            return (
-              <rect
-                key={zone.id}
-                x={0}
-                y={yTop}
-                width={svgWidth}
-                height={zoneHeight}
-                fill={`url(#zone-grad-${zone.id})`}
-              >
-                <title>{`${zone.name} (${zone.floorStart}–${zone.floorEnd} по проекту)`}</title>
-              </rect>
-            );
-          })}
-
-          {/* Zone divider lines */}
-          {towerZones.map((zone) => {
-            const y = floorToY(zone.floorEnd, svgHeight);
-            return (
-              <line
-                key={`divider-${zone.id}`}
-                x1={0}
-                y1={y}
-                x2={svgWidth}
-                y2={y}
-                stroke="rgba(255,255,255,0.1)"
-                strokeWidth={0.5}
-              />
-            );
-          })}
-
-          {/* Babylon outlines */}
-          {showBabylons &&
-            babylonParts.map((part, index) => {
-              const path = getBabylonPath(
-                part.widthBottom,
-                part.widthTop,
-                part.floorStart,
-                part.floorEnd,
-                svgHeight,
-                centerX
-              );
-
-              return (
-                <path
-                  key={part.id}
-                  d={path}
-                  fill="none"
-                  stroke={part.color}
-                  strokeWidth={1.5}
-                  strokeOpacity={0.7}
-                  strokeDasharray={part.dashed ? "6 4" : "none"}
-                  filter="url(#tower-glow)"
-                  style={
-                    !part.dashed
-                      ? {
-                          strokeDasharray: "1 1",
-                          strokeDashoffset: "1 1",
-                          "--dash-length": "1",
-                          animation: `svgDraw 2s ease forwards`,
-                          animationDelay: `${index * 300}ms`,
-                        } as React.CSSProperties
-                      : undefined
-                  }
-                >
-                  <title>{`${part.name} (${part.floorStart}–${part.floorEnd} этажей по проекту)`}</title>
-                </path>
-              );
-            })}
-
-          {/* Border */}
-          <rect
-            x={0.5}
-            y={0.5}
-            width={svgWidth - 1}
-            height={svgHeight - 1}
-            fill="none"
-            stroke="rgba(255,255,255,0.1)"
-            strokeWidth={1}
-            rx={2}
+    <svg
+      className="blueprint"
+      role="img"
+      aria-label="Разрез трёх Вавилонов. Ширина условна. Высота от основания до проектного 12 000-го этажа."
+      viewBox="0 0 490 428"
+    >
+      {babylonParts.map((x, i) => {
+        const b = x.widthBottom,
+          t = x.widthTop,
+          h = y(x.floorStart),
+          k = y(x.floorEnd);
+        return (
+          <path
+            key={x.id}
+            d={`M${210 - b} ${h} L${210 - t} ${k} H${210 + t} L${210 + b} ${h}Z`}
+            stroke={["#838e91", "#b5c2c1", "#89b4ba", "#c59b71"][i]}
+            fill={["transparent", "#243033", "#1a292b", "#302b26"][i]}
+            strokeDasharray={i === 0 ? "5 5" : undefined}
           />
-        </svg>
-      </div>
-
-      {/* Labels — absolute positioning at zone centers, reversed order */}
-      {showLabels && (
-        <>
-          <div className="hidden md:block relative shrink-0" style={{ width: 140, height: svgHeight }}>
-            {[...towerZones].reverse().map((zone) => {
-              const yTop = floorToY(zone.floorEnd, svgHeight);
-              const yBottom = floorToY(zone.floorStart, svgHeight);
-              const centerY = (yTop + yBottom) / 2;
-
-              return (
-                <div
-                  key={zone.id}
-                  className="absolute flex items-center gap-2"
-                  style={{
-                    top: centerY,
-                    transform: "translateY(-50%)",
-                    left: 0,
-                    right: 0,
-                  }}
-                >
-                  <div
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: zone.color }}
-                  />
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-mono text-tower-text leading-tight m-0">
-                      {zone.name}
-                    </p>
-                    <p className="text-[9px] font-mono text-tower-muted leading-tight m-0">
-                      {zone.id === "upper" ? "выше 8000" : `${zone.floorStart}–${zone.floorEnd}`}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <div className="md:hidden flex flex-wrap gap-x-3 gap-y-1 w-full">
-            {towerZones.map((zone) => (
-              <div key={zone.id} className="flex items-center gap-1">
-                <div
-                  className="w-1.5 h-1.5 rounded-full shrink-0"
-                  style={{ backgroundColor: zone.color }}
-                />
-                <span className="text-[10px] font-mono text-tower-text whitespace-nowrap leading-tight">
-                  {zone.name}
-                </span>
-                <span className="text-[8px] font-mono text-tower-muted whitespace-nowrap leading-tight">
-                  {zone.id === "upper" ? "выше 8000" : `${zone.floorStart}–${zone.floorEnd}`}
-                </span>
-              </div>
-            ))}
-          </div>
-        </>
+        );
+      })}
+      {Array.from({ length: 61 }, (_, i) => (
+        <path
+          key={i}
+          d={`M20 ${y(i * 200)}h380`}
+          stroke="#b6cecd"
+          opacity={i % 5 === 0 ? 0.14 : 0.05}
+        />
+      ))}
+      {zone && (
+        <rect
+          x={15}
+          width={389}
+          y={y(zone.floorEnd)}
+          height={y(zone.floorStart) - y(zone.floorEnd)}
+          fill="#ffad5133"
+          stroke="#ffab57"
+        />
       )}
-    </div>
+      {[12000, 10000, 8000, 5100, 5000, 2200, 1700, 0].map((n) => {
+        const h = y(n),
+          l =
+            h +
+            (n === 5100
+              ? -10
+              : n === 5000
+                ? 10
+                : n === 2200
+                  ? -5
+                  : n === 1700
+                    ? 5
+                    : 0);
+        return (
+          <g key={n}>
+            <path
+              d={`M16 ${h}H385L405 ${l}H414`}
+              stroke="#96a5a9"
+              strokeDasharray="3 4"
+              fill="none"
+            />
+            <text
+              x="420"
+              y={l + 5}
+              fill={
+                zone && [zone.floorEnd, zone.floorStart].includes(n)
+                  ? "#ffae60"
+                  : "#bfccc9"
+              }
+            >
+              {n}
+            </text>
+          </g>
+        );
+      })}
+      {["Недостроено", "Вавилон-3", "Вавилон-2", "Вавилон-1"].map((n, i) => (
+        <text
+          key={n}
+          x="210"
+          y={[66, 127, 202, 294][i]}
+          textAnchor="middle"
+          fill="#efe9da"
+        >
+          {n}
+        </text>
+      ))}
+    </svg>
   );
 }

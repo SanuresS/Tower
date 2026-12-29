@@ -46,7 +46,7 @@ for (const c of cities) {
 const encounters = rows.filter(r=>r.length===6 && r[2].endsWith("/5"));
 for (const c of creatures) {
   if(c.image) assert(existsSync("public"+c.image),c.id);
-  const row=encounters.find(r=>r[0].replaceAll("<br>"," · ")===c.classification && r[2]===c.dangerLevel+"/5" && r.slice(3).join()===Object.values(c.encounter).join());
+  const row=encounters.find(r=>r[0].replaceAll("<br>",". ")===c.classification && r[2]===c.dangerLevel+"/5" && r.slice(3).join()===Object.values(c.encounter).join());
   assert(row,c.id);
   encounters.splice(encounters.indexOf(row),1);
 }

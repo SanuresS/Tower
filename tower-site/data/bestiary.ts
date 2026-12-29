@@ -166,7 +166,7 @@ export const creatures: Creature[] = [
       "middle": 1,
       "lower": 0
     },
-    "classification": "Бесплотные существа · Редко опускаются ниже 7000-го этажа"
+    "classification": "Бесплотные существа. Редко опускаются ниже 7000-го этажа"
   },
   {
     "id": "devils",
@@ -331,7 +331,7 @@ export const creatures: Creature[] = [
       "middle": 1,
       "lower": 2
     },
-    "classification": "Хтоническая тварь · Сегментированное тело длиной до 3 м"
+    "classification": "Хтоническая тварь. Сегментированное тело длиной до 3 м"
   },
   {
     "id": "photids",

@@ -72,7 +72,7 @@ export const loreSections: LoreSection[] = [
     "id": "apocalypse",
     "title": "Апокалипсис и война с Машинами",
     "era": "apocalypse",
-    "timelineYear": "Год 0 · война 0–250",
+    "timelineYear": "Год 0 / война 0–250",
     "relatedTowerZone": "upper",
     "relatedFactions": [
       "witnesses"

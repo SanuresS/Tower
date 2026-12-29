@@ -1,385 +1,316 @@
-"use client";
-
-import React from "react";
-import { cities } from "@/data/cities";
 import Link from "next/link";
 import {
-  Faction,
-  factionTypeLabels,
+  type Faction,
   locationLabels,
-  locationColors,
-  relationToneLabels,
-  relationToneColors,
-  relationToneOrder,
-  LocationZone,
+  factionTypeLabels,
 } from "@/data/factions";
-import { religionLabels, religionColors } from "@/data/types";
+import { cities } from "@/data/cities";
+import archives from "@/data/archives.json";
+import { Alignment, Faith, Unit, Contacts } from "./Politics";
+import Records, { type Block } from "./Records";
+import DossierTabs from "./DossierTabs";
+import Seal from "./Seal";
 
-interface FactionCardProps {
-  faction: Faction;
-  highlighted?: boolean;
-}
-
-function ZoneIcon({ zone, color }: { zone: LocationZone; color: string }) {
-  const size = 14;
-  switch (zone) {
-    case "lower":
-      return (
-        <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
-          <path d="M8 2L14 14H2L8 2Z" stroke={color} strokeWidth="1.5" fill={`${color}20`} />
-        </svg>
-      );
-    case "middle":
-      return (
-        <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
-          <rect x="2" y="2" width="12" height="12" rx="2" stroke={color} strokeWidth="1.5" fill={`${color}20`} />
-        </svg>
-      );
-    case "special":
-      return (
-        <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
-          <circle cx="8" cy="8" r="6" stroke={color} strokeWidth="1.5" fill={`${color}20`} />
-          <circle cx="8" cy="8" r="2" fill={color} opacity="0.6" />
-        </svg>
-      );
-    case "sects":
-      return (
-        <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
-          <path d="M8 1L10 6L15 8L10 10L8 15L6 10L1 8L6 6L8 1Z" stroke={color} strokeWidth="1.2" fill={`${color}20`} />
-        </svg>
-      );
+// Block ranges in the v8 archive. Unclassified passages stay in the overview.
+type Topic =
+  "overview" | "towns" | "army" | "protected" | "history" | "relations";
+type Ranges = Partial<Record<Topic, [number, number]>>;
+const chapters: Record<string, Ranges> = {
+  zubakkar: {
+    towns: [2, 6],
+    army: [7, 7],
+    protected: [10, 14],
+    history: [15, 21],
+    relations: [28, 34],
+  },
+  gantal: {
+    towns: [2, 4],
+    army: [5, 7],
+    protected: [10, 16],
+    history: [17, 19],
+    relations: [25, 31],
+  },
+  barzakh: {
+    towns: [2, 6],
+    army: [7, 9],
+    protected: [12, 18],
+    history: [19, 21],
+    relations: [28, 34],
+  },
+  lamashtu: {
+    towns: [3, 6],
+    army: [7, 7],
+    protected: [10, 15],
+    history: [16, 18],
+    relations: [22, 27],
+  },
+  askari: {
+    towns: [2, 4],
+    army: [5, 8],
+    protected: [11, 16],
+    history: [17, 22],
+    relations: [35, 42],
+  },
+  coalition: { history: [3, 8], towns: [22, 46] },
+  military: {
+    history: [3, 8],
+    army: [37, 43],
+    towns: [44, 52],
+    relations: [53, 53],
+  },
+};
+function organize(f: Faction) {
+  const blocks: Block[] = archives[f.id as keyof typeof archives] ?? [];
+  const sections: Record<Topic, Block[]> = {
+    overview: [],
+    towns: [],
+    army: [],
+    protected: [],
+    history: [],
+    relations: [],
+  };
+  const trade: string[][] = [[], []];
+  const ranges = chapters[f.id] ?? {};
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i];
+    let topic =
+      (Object.keys(ranges) as Topic[]).find((k) => {
+        const [a, b] = ranges[k]!;
+        return i >= a && i <= b;
+      }) ?? "overview";
+    if ("head" in block) {
+      if (i === 0) {
+        if (!f.cities.length)
+          for (const [field, text] of block.rows)
+            if (field === "Поселения") sections.overview.push({ text });
+        continue;
+      }
+      if (
+        block.head[0] === "Подразделение" &&
+        f.military?.length === block.rows.length &&
+        block.rows.every(
+          ([name, count], index) =>
+            name.split("\n")[0] === f.military?.[index].name &&
+            count === f.military[index].count,
+        )
+      )
+        continue;
+      if (
+        block.head[0] === "Дата или период" ||
+        (block.head[0] === "Поле" &&
+          blocks[i - 1] &&
+          "head" in blocks[i - 1] &&
+          (blocks[i - 1] as { head: string[] }).head[0] === "Дата или период")
+      )
+        topic = "history";
+      if (block.head[1] === "Религиозность, %") {
+        const detail = blocks[i + 1];
+        if (!detail || !("head" in detail) || detail.head[1] !== "Тип")
+          throw Error("Нет описания поселений " + f.id);
+        const key = topic === "protected" ? "protected" : "towns";
+        const rows = block.rows.map(([name, ...stats]) => {
+          const row = detail.rows.find((r) => r[0] === name);
+          if (!row) throw Error("Нет сведений о городе " + name);
+          return [name + "\n" + row[1], row[2], ...stats, row[3]];
+        });
+        const table = sections[key].find(
+          (x) => "head" in x && x.head[0] === "Поселение и тип",
+        );
+        if (table && "rows" in table) table.rows.push(...rows);
+        else
+          sections[key].unshift({
+            head: [
+              "Поселение и тип",
+              "Специализация",
+              ...block.head.slice(1),
+              "Убеждения",
+            ],
+            rows,
+          });
+        i++;
+        continue;
+      }
+    } else {
+      const deal = block.text.match(/^Ключевой (экспорт|импорт):\s*(.+)/i);
+      if (deal) {
+        trade[deal[1].toLowerCase() === "импорт" ? 0 : 1] = deal[2]
+          .replace(/\.$/, "")
+          .split(f.id === "zubakkar" ? /,\s*/ : /;\s*/)
+          .filter(Boolean);
+        continue;
+      }
+      if (
+        (topic === "protected" &&
+          (/^Крыш[еи]вание:/.test(block.text) ||
+            f.protectedCommunities?.some((c) =>
+              c.description.includes(block.text),
+            ) ||
+            (f.id === "askari" && i === 14))) ||
+        block.text === "Кочевые:" ||
+        block.text === f.description ||
+        /^(Города|Поселения Коалиции|Внешняя политика):\s*$/i.test(block.text)
+      )
+        continue;
+    }
+    sections[topic].push(block);
   }
+  return { sections, trade };
 }
-
-function getTagline(description: string): string {
-  const sentences = description.split(/[.!?]\s/);
-  if (sentences.length > 0 && sentences[0].length > 5) {
-    return sentences[0].includes("«") || sentences[0].length < 80
-      ? sentences[0]
-      : sentences[0].slice(0, 70) + "...";
-  }
-  return "";
-}
-
-export default function FactionCard({ faction, highlighted }: FactionCardProps) {
-  const zColor = locationColors[faction.zone];
-  const rColor = religionColors[faction.religion];
-  const tagline = getTagline(faction.description);
-
-  return (
-    <div
-      id={`faction-${faction.id}`}
-      className={`relative rounded-lg border border-tower-border bg-tower-surface overflow-hidden transition-shadow duration-300 hover:shadow-lg ${highlighted ? "faction-highlight" : ""}`}
-      style={{
-        borderLeftWidth: "2px",
-        borderLeftColor: `${zColor}60`,
-        ["--zone-glow" as string]: zColor,
-      }}
-    >
-      {/* Top accent stripe */}
-      <div
-        className="h-[3px] w-full"
-        style={{
-          background: `linear-gradient(90deg, ${zColor}cc 0%, ${zColor}40 60%, transparent 100%)`,
-        }}
-      />
-
-      <div className="p-5 pt-4">
-        {/* Header: icon + name + type badge */}
-        <div className="flex items-start gap-2.5 mb-2">
-          <div className="shrink-0 mt-0.5">
-            <ZoneIcon zone={faction.zone} color={zColor} />
+export default function FactionCard({ f }: { f: Faction }) {
+  const { sections: s, trade } = organize(f);
+  const items = [
+    {
+      id: "overview",
+      title: f.type === "religion" ? "Учение" : "Обзор",
+      body: (
+        <>
+          <p>{f.description}</p>
+          {f.hasArchive && (
+            <p className="hint">
+              {f.type === "religion"
+                ? "Здесь изложено учение конфессии."
+                : "Версии самих обществ могут расходиться."}
+            </p>
+          )}
+          <Records blocks={s.overview} />
+          <Link href="/economy">Экономика и связь →</Link>
+        </>
+      ),
+    },
+  ];
+  if (f.cities.length || s.towns.length)
+    items.push({
+      id: f.id === "military" ? "eva-cities" : "towns",
+      title: f.type === "religion" ? "Центры" : "Поселения",
+      body: (
+        <>
+          <div className="cityIndex">
+            {f.cities.map((name, i) => {
+              const c = cities.find((x) => x.id === f.cityIds[i]);
+              return c ? (
+                <Link key={name} href={"/cities?highlight=" + c.id}>
+                  {name} ↗
+                </Link>
+              ) : (
+                <span key={name}>{name}</span>
+              );
+            })}
           </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="text-tower-text font-mono text-[15px] font-semibold m-0 leading-tight">
-                {faction.name}
+          <Records blocks={s.towns} />
+        </>
+      ),
+    });
+  if (f.military || s.army.length)
+    items.push({
+      id: "army",
+      title: "Войска",
+      body: (
+        <>
+          {f.military?.map((m) => (
+            <Unit key={m.name} m={m} />
+          ))}
+          {s.army.length > 0 && (
+            <details>
+              <summary>Состав, снаряжение и тактика</summary>
+              <Records blocks={s.army} />
+            </details>
+          )}
+        </>
+      ),
+    });
+  if (f.protectedCommunities)
+    items.push({
+      id: "protected",
+      title: "Под защитой",
+      body: (
+        <>
+          <Records blocks={s.protected} />
+          {f.protectedCommunities.map((c, i) => (
+            <div key={c.name}>
+              <h3>
+                {c.id ? (
+                  <Link href={"/cities?highlight=" + c.id}>{c.name} ↗</Link>
+                ) : (
+                  c.name
+                )}
               </h3>
-              <span
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono shrink-0 mt-0.5"
-                style={{
-                  backgroundColor: `${zColor}10`,
-                  color: `${zColor}cc`,
-                  border: `1px solid ${zColor}25`,
-                  borderLeftWidth: "3px",
-                  borderLeftColor: zColor,
-                }}
-              >
-                {factionTypeLabels[faction.type]}
-              </span>
-            </div>
-            {tagline && (
-              <p className="text-tower-muted text-[11px] italic mt-0.5 m-0 leading-snug">
-                {tagline}
+              <p>
+                {f.id === "askari" && i === 2
+                  ? archives.askari[14].text
+                  : c.description}
               </p>
-            )}
-          </div>
+            </div>
+          ))}
+        </>
+      ),
+    });
+  if (f.relations || s.relations.length)
+    items.push({
+      id: "relations",
+      title: "Отношения",
+      body: (
+        <>
+          <Contacts f={f} />
+          {f.relations?.map((r) => (
+            <div key={r.targetId}>
+              <Link className="rel" href={"/archive/" + r.targetId}>
+                {r.target}
+                <Alignment tone={r.tone} />
+              </Link>
+              <p>{r.summary}</p>
+            </div>
+          ))}
+          {s.relations.length > 0 && (
+            <details>
+              <summary>Подробности внешней политики</summary>
+              <Records blocks={s.relations} />
+            </details>
+          )}
+        </>
+      ),
+    });
+  if (trade.some((t) => t.length))
+    items.push({
+      id: "trade",
+      title: "Торговля",
+      body: (
+        <div className="trade">
+          {trade.map((list, i) =>
+            list.length ? (
+              <section key={i}>
+                <h2>{i ? "↗ Экспорт" : "↘ Импорт"}</h2>
+                <ul>
+                  {list.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </section>
+            ) : null,
+          )}
         </div>
-
-        {/* Badges row: zone + religion + population */}
-        <div className="flex flex-wrap gap-1.5 mb-4 mt-3">
-          <span
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-mono"
-            style={{
-              backgroundColor: `${zColor}10`,
-              color: zColor,
-              border: `1px solid ${zColor}25`,
-              borderLeftWidth: "3px",
-              borderLeftColor: zColor,
-            }}
-          >
-            <svg width="10" height="10" viewBox="0 0 16 16" fill="none" className="shrink-0">
-              <path d="M8 1L15 8L8 15L1 8L8 1Z" stroke={zColor} strokeWidth="1.5" fill={`${zColor}20`} />
-            </svg>
-            <span className="ml-1">{locationLabels[faction.zone]}</span>
-          </span>
-
-          <span
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-mono"
-            style={{
-              backgroundColor: `${rColor}10`,
-              color: rColor,
-              border: `1px solid ${rColor}25`,
-              borderLeftWidth: "3px",
-              borderLeftColor: rColor,
-            }}
-          >
-            {religionLabels[faction.religion]}
-          </span>
-
-          <span
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-mono"
-            style={{
-              backgroundColor: "rgba(255,255,255,0.03)",
-              color: "#a3a3a3",
-              border: "1px solid rgba(255,255,255,0.08)",
-            }}
-          >
-            <span className="text-[11px] opacity-50">Охват:</span>
-            {faction.population}
-          </span>
+      ),
+    });
+  if (s.history.length)
+    items.push({
+      id: "history",
+      title: "История",
+      body: <Records blocks={s.history} />,
+    });
+  return (
+    <div className="dossier">
+      <Link href={"/factions?highlight=" + f.id}>← К списку фракций</Link>
+      <div className="identity">
+        <Seal id={f.id} />
+        <div>
+          <small>
+            {locationLabels[f.zone]} / {factionTypeLabels[f.type]} /{" "}
+            {f.population}
+          </small>
+          <h1>{f.name}</h1>
+          <Faith f={f} />
         </div>
-
-        {/* Cities block */}
-        {faction.cities.length > 0 && (
-          <div className="mb-4 p-3 rounded-md border border-tower-border/50" style={{ backgroundColor: `${zColor}06` }}>
-            <div className="flex items-center gap-2 mb-2.5">
-              <div className="h-px flex-1" style={{ backgroundColor: `${zColor}20` }} />
-              <p className="text-[11px] font-mono uppercase tracking-widest m-0" style={{ color: `${zColor}80` }}>
-                {faction.type === "religion" ? "Центры" : "Города и поселения"}
-              </p>
-              <div className="h-px flex-1" style={{ backgroundColor: `${zColor}20` }} />
-            </div>
-
-            <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-              {faction.cities.map((name, i) => {
-                const city = cities.find(c => c.id === faction.cityIds[i]);
-                if (!city) return <span key={name}>{name}</span>;
-                return <Link key={city.id} className="index-link" href={`/cities?highlight=${city.id}`}>
-                  {name}{faction.type !== "religion" && city.specialization.includes("capital") && " · столица"}
-                </Link>;
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Combined info block — hidden for sects when no data */}
-        {(() => {
-          const hasMilitary = faction.military && faction.military.length > 0;
-          const hasProtected = faction.protectedCommunities && faction.protectedCommunities.length > 0;
-          const hasRelations = faction.relations && faction.relations.length > 0;
-          if (faction.zone === "sects" && !hasMilitary && !hasProtected && !hasRelations) return null;
-          return (
-            <div className="mb-4 p-3 rounded-md border border-tower-border/50 bg-white/[0.02]">
-              {/* Protected communities section — only if data exists */}
-              {hasProtected && (
-                <div className={hasMilitary || hasRelations ? "mb-3" : ""}>
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="h-px flex-1 bg-white/[0.06]" />
-                    <p className="text-[11px] font-mono uppercase tracking-widest m-0 text-tower-muted">
-                      Под крышей клана
-                    </p>
-                    <div className="h-px flex-1 bg-white/[0.06]" />
-                  </div>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 pl-0.5">
-                    {faction.protectedCommunities!.map((community, i) => (
-                      <span key={i} className="flex items-center gap-1.5">
-                        <span className="text-tower-muted text-[10px] shrink-0">◇</span>
-                        {community.id ? (
-                          <Link
-                            href={`/cities?highlight=${community.id}`}
-                            className="text-[12px] font-mono text-tower-amber/70 hover:text-tower-amber hover:underline transition-colors"
-                          >
-                            {community.name}
-                          </Link>
-                        ) : (
-                          <span className="text-[12px] font-mono text-tower-text/60">
-                            {community.name}
-                          </span>
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Military section — always shown */}
-              <div className={hasRelations ? "mb-3" : ""}>
-                <div className="flex items-center gap-2 mb-2">
-                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" className="opacity-40 shrink-0">
-                    <path d="M8 1L10 5H14L11 8L12 12L8 10L4 12L5 8L2 5H6L8 1Z" stroke="currentColor" strokeWidth="1" fill="none" className="text-tower-muted" />
-                  </svg>
-                  <div className="h-px flex-1 bg-white/[0.06]" />
-                  <p className="text-[11px] font-mono uppercase tracking-widest m-0 text-tower-muted">
-                    Военные формирования
-                  </p>
-                  <div className="h-px flex-1 bg-white/[0.06]" />
-                </div>
-                {hasMilitary ? (
-                  <div className="space-y-1.5">
-                    {faction.military!.map((unit, i) => (
-                      <div key={i} className="flex flex-col gap-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[12px] font-mono font-medium text-tower-text/80">
-                            {unit.name}
-                          </span>
-                          <span className="text-[10px] font-mono text-tower-muted shrink-0">
-                            {unit.count}
-                          </span>
-                        </div>
-                        <div className="flex gap-3">
-                          <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[11px] font-mono text-tower-muted w-[78px] text-left shrink-0">Мобильность</span>
-                              <div className="flex gap-0.5">
-                                {([1, 2, 3, 4, 5] as const).map((pos) => {
-                                  const val = unit.mobility;
-                                  const level = val === "static" ? 1 : val === "limited" ? 2 : val === "mobile" ? 3 : val === "fast" ? 4 : 5;
-                                  return (
-                                    <span
-                                      key={pos}
-                                      className="w-2 h-1.5 rounded-sm"
-                                      style={{
-                                        backgroundColor: level >= pos ? "#3b82f6" : "rgba(255,255,255,0.06)",
-                                      }}
-                                    />
-                                  );
-                                })}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[11px] font-mono text-tower-muted w-[78px] text-left shrink-0">Организация</span>
-                              <div className="flex gap-0.5">
-                                {([1, 2, 3, 4, 5] as const).map((pos) => {
-                                  const val = unit.organization;
-                                  const level = val === "chaotic" ? 1 : val === "loose" ? 2 : val === "organized" ? 3 : val === "disciplined" ? 4 : 5;
-                                  return (
-                                    <span
-                                      key={pos}
-                                      className="w-2 h-1.5 rounded-sm"
-                                      style={{
-                                        backgroundColor: level >= pos ? "#a855f7" : "rgba(255,255,255,0.06)",
-                                      }}
-                                    />
-                                  );
-                                })}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[11px] font-mono text-tower-muted w-[78px] text-left shrink-0">Вооружение</span>
-                              <div className="flex gap-0.5">
-                                {([1, 2, 3, 4, 5] as const).map((pos) => {
-                                  const val = unit.weaponLevel;
-                                  const level = val === "primitive" ? 1 : val === "standard" ? 2 : val === "mixed" ? 3 : val === "advanced" ? 4 : 5;
-                                  return (
-                                    <span
-                                      key={pos}
-                                      className="w-2 h-1.5 rounded-sm"
-                                      style={{
-                                        backgroundColor: level >= pos ? "#ef4444" : "rgba(255,255,255,0.06)",
-                                      }}
-                                    />
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          </div>
-                          <span className="text-[10px] font-mono text-tower-muted self-center hidden sm:inline max-w-[140px] text-right leading-snug">
-                            {unit.role}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-[11px] font-mono text-tower-muted/30 m-0 text-center py-1">Нет данных</p>
-                )}
-              </div>
-
-              {/* Relations section — always shown */}
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" className="opacity-40 shrink-0">
-                    <circle cx="5" cy="8" r="3" stroke="currentColor" strokeWidth="1" className="text-tower-muted" />
-                    <circle cx="11" cy="8" r="3" stroke="currentColor" strokeWidth="1" className="text-tower-muted" />
-                    <line x1="8" y1="8" x2="8" y2="8" stroke="currentColor" strokeWidth="1" className="text-tower-muted" />
-                  </svg>
-                  <div className="h-px flex-1 bg-white/[0.06]" />
-                  <p className="text-[11px] font-mono uppercase tracking-widest m-0 text-tower-muted">
-                    Отношения
-                  </p>
-                  <div className="h-px flex-1 bg-white/[0.06]" />
-                </div>
-                {hasRelations ? (
-                  <div className="space-y-1.5">
-                    {faction.relations!.map((rel, i) => {
-                      const toneIndex = relationToneOrder.indexOf(rel.tone);
-                      const cleanName = rel.target.replace(/^Клан «|»$/g, "").replace(/^«|»$/g, "");
-                      return (
-                        <div key={i} className="group/rel" title={rel.summary}>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-mono text-tower-text/70 w-24 shrink-0 truncate">
-                              <Link className="index-link" href={`/archive/${rel.targetId}`}>{cleanName}</Link>
-                            </span>
-                            <div className="flex gap-0.5 flex-1">
-                              {relationToneOrder.map((tone, j) => (
-                                <div
-                                  key={j}
-                                  className="h-1.5 flex-1 rounded-sm transition-colors"
-                                  style={{
-                                    backgroundColor:
-                                      j === toneIndex
-                                        ? relationToneColors[tone]
-                                        : "rgba(255,255,255,0.06)",
-                                  }}
-                                />
-                              ))}
-                            </div>
-                            <span
-                              className="text-[11px] font-mono shrink-0 w-24 text-right"
-                              style={{ color: relationToneColors[rel.tone] }}
-                            >
-                              {relationToneLabels[rel.tone]}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="text-[11px] font-mono text-tower-muted/30 m-0 text-center py-1">Нет данных</p>
-                )}
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* Description */}
-        <p className="text-tower-muted text-[13px] leading-[1.7] m-0">
-          {faction.description}
-        </p>
-        {faction.hasArchive && <Link className="index-link block mt-4 text-sm" href={`/archive/${faction.id}`}>Открыть полную статью →</Link>}
       </div>
+      <DossierTabs items={items} />
     </div>
   );
 }
