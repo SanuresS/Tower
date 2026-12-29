@@ -26,11 +26,7 @@ const danger = Object.fromEntries(
 export default function Bestiary() {
   const hash = useFragment();
   return (
-    <PageContainer
-      page={3}
-      art="otrazhen.jpg"
-      subtitle="Опасность 1–5　 /　 Встречаемость 0–5　 /　 Демо"
-    >
+    <PageContainer page={3} art="otrazhen.jpg">
       <Catalogue key={hash} hash={hash} />
     </PageContainer>
   );

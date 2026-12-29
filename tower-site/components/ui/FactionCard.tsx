@@ -4,7 +4,12 @@ import {
   locationLabels,
   factionTypeLabels,
 } from "@/data/factions";
-import { cities } from "@/data/cities";
+import { religionLabels } from "@/data/types";
+import {
+  cities,
+  citySizeLabels,
+  citySpecializationLabels,
+} from "@/data/cities";
 import archives from "@/data/archives.json";
 import { Alignment, Faith, Unit, Contacts } from "./Politics";
 import Records, { type Block } from "./Records";
@@ -153,6 +158,25 @@ function organize(f: Faction) {
         continue;
     }
     sections[topic].push(block);
+  }
+  const estimates = cities.filter((c) => c.factionId === f.id && c.estimated);
+  if (estimates.length) {
+    const table = sections.towns.find(
+      (x) => "head" in x && x.head[0] === "Поселение и тип",
+    );
+    if (table && "rows" in table)
+      table.rows.unshift(
+        ...estimates.map((c) => [
+          c.name + "\n" + citySizeLabels[c.size] + "\nОценочные показатели",
+          c.specialization.map((s) => citySpecializationLabels[s]).join(", "),
+          String(c.religiosity),
+          String(c.powerStability),
+          String(c.crimeLevel),
+          c.religions
+            .map((r) => religionLabels[r.religion] + " " + r.percent + "%")
+            .join("\n"),
+        ]),
+      );
   }
   return { sections, trade };
 }

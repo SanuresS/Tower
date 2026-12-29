@@ -14,6 +14,7 @@ export type CitySpecialization =
   | "industrial";
 
 export interface City {
+  estimated?: boolean;
   id: string;
   name: string;
   zone: CityZone;
@@ -1626,6 +1627,20 @@ export const cities: City[] = [
     "powerStability": 55,
     "crimeLevel": 30,
     "color": "#94a3b8"
+  },
+  {
+    id:"tatkabat", name:"Таткабат", zone:"middle", size:"large", specialization:["capital","bastion"],
+    factionId:"military", factionName:"Единая Вавилонская Армия", estimated:true,
+    description:"Столица ЕВА в довоенном бункере, выдержавшем двухвековую осаду автоматонов. За бронированными перекрытиями скрыты казармы, заводы, арсеналы и склады. В Зале Павших высечены имена героев Великой войны с Машинами. Чужакам разрешают торговать лишь у входа.",
+    religion:"atheism",religions:[{religion:"atheism",percent:95},{religion:"ezibtu",percent:5}],
+    religiosity:5,powerStability:98,crimeLevel:4,color:"#94a3b8"
+  },
+  {
+    id:"sarta", name:"Сарта", zone:"middle", size:"city", specialization:["fortress","industrial"],
+    factionId:"military", factionName:"Единая Вавилонская Армия", estimated:true,
+    description:"Второй по величине город ЕВА. За несколькими линиями обороны находятся сельскохозяйственные угодья и промышленные предприятия, снабжающие армию. Граждан здесь больше, чем воинов, и жизнь спокойнее, чем в Таткабате. Посторонних допускают только к торговому посту.",
+    religion:"atheism",religions:[{religion:"atheism",percent:90},{religion:"ezibtu",percent:5},{religion:"yehudimism",percent:5}],
+    religiosity:10,powerStability:94,crimeLevel:6,color:"#94a3b8"
   },
   {
     "id": "military-settlement-1",

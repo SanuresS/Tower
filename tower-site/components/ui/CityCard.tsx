@@ -40,6 +40,12 @@ export default function CityCard({ x }: { x: City }) {
         )}
         {x.population && <span>Население — {x.population}</span>}
       </div>
+      {x.estimated && (
+        <p className="hint">
+          Показатели и доли убеждений оценочные. В источнике точных значений для
+          города нет.
+        </p>
+      )}
       <div className="gauges">
         {valuesOf(x).map((n, i) => (
           <div key={i}>

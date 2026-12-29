@@ -819,11 +819,15 @@ export const factions: Faction[] = [
     "religion": "atheism",
     "population": "3 поселения",
     "cities": [
+      "Таткабат",
+      "Сарта",
       "Поселение Военных (1)",
       "Поселение Военных (2)",
       "Кура (Фортпост Военных)"
     ],
     "cityIds": [
+      "tatkabat",
+      "sarta",
       "military-settlement-1",
       "military-settlement-2",
       "military-fortpost"

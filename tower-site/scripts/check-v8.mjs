@@ -14,7 +14,7 @@ const ids = list => new Set(list.map(item => item.id));
 for (const list of [cities, creatures, factions, towerSections, loreSections]) {
   assert.equal(ids(list).size, list.length);
 }
-assert.deepEqual([cities.length, creatures.length, towerSections.length, chronology.length, economy.coins.length], [53,38,27,34,9]);
+assert.deepEqual([cities.length, creatures.length, towerSections.length, chronology.length, economy.coins.length], [55,38,27,34,9]);
 for (const f of factions) {
   assert.equal(Boolean(f.hasArchive), Object.hasOwn(archives,f.id), f.id);
   for (const id of f.cityIds) assert(ids(cities).has(id),id);
@@ -37,8 +37,10 @@ for (const c of cities) {
 }
 const rows = readFileSync("../Бащня_v8.md","utf8").split('## Элементы быта')[0].split(/\r?\n/).filter(s=>s.startsWith("|")).map(s=>s.split("|").slice(1,-1).map(t=>t.trim()));
 const metrics = rows.filter(r=>r.length===4 && /^\d+$/.test(r[1]));
-assert.equal(metrics.length,cities.length);
-for (const c of cities) {
+const documented = cities.filter(c=>!c.estimated);
+assert.deepEqual(cities.filter(c=>c.estimated).map(c=>c.id),["tatkabat","sarta"]);
+assert.equal(metrics.length,documented.length);
+for (const c of documented) {
   const name = c.name.replaceAll("́","");
   const row = metrics.find(r=>r[0].replaceAll("́","")===name);
   assert.deepEqual(row.slice(1).map(Number),[c.religiosity,c.powerStability,c.crimeLevel],c.id);

@@ -11,7 +11,7 @@ import { useFragment } from "@/lib/useFragment";
 export default function Economy() {
   const hash = useFragment();
   return (
-    <PageContainer page={6} subtitle="Торжище «Стык»　 /　 Нижние этажи">
+    <PageContainer page={6}>
       <Exchange hash={hash} key={hash} />
     </PageContainer>
   );

@@ -38,17 +38,15 @@ function Links({
 export default function Lore() {
   const hash = useFragment();
   return (
-    <PageContainer
-      page={1}
-      subtitle="Катастрофа и её свидетели"
-      art="angel.jpg"
-    >
+    <PageContainer page={1} art="angel.jpg">
       <Reader key={hash} hash={hash} />
     </PageContainer>
   );
 }
 function Reader({ hash }: { hash: string }) {
-  const [tab, set] = useState(hash.startsWith("term-") ? 2 : 0);
+  const [tab, set] = useState(
+    hash.startsWith("term-") ? 2 : hash === "chronology" ? 1 : 0,
+  );
   const [index, chapter] = useState(
     Math.max(
       0,
@@ -68,7 +66,18 @@ function Reader({ hash }: { hash: string }) {
       <Switches
         items={["История", "Хронология", "Словарь"]}
         active={tab}
-        onChange={set}
+        onChange={(next) => {
+          set(next);
+          history.replaceState(
+            null,
+            "",
+            next === 1
+              ? "#chronology"
+              : next === 0
+                ? "#" + x.id
+                : location.pathname,
+          );
+        }}
       />
       {tab === 0 ? (
         <div className="reading">
@@ -100,28 +109,7 @@ function Reader({ hash }: { hash: string }) {
           </article>
         </div>
       ) : tab === 1 ? (
-        <article className="timeline">
-          <p>
-            Год 0 — начало апокалипсиса. «450 лет Умирающего Бога» — народное
-            название периода 0–500. Великая изоляция закончилась в 500 году.
-            Дата начала игры неизвестна.
-          </p>
-          {chronology.map((e, i) => (
-            <div key={e.title}>
-              {chronology[i - 1]?.region !== e.region && <h2>{e.region}</h2>}
-              <details>
-                <summary>
-                  <small>{e.date}</small>
-                  {e.title}
-                </summary>
-                <p>{e.excerpt}</p>
-                {e.owner && (
-                  <Link href={"/archive/" + e.owner + "#history"}>История общества →</Link>
-                )}
-              </details>
-            </div>
-          ))}
-        </article>
+        <Timeline />
       ) : (
         <article>
           <FilterBar
@@ -148,5 +136,64 @@ function Reader({ hash }: { hash: string }) {
         </article>
       )}
     </>
+  );
+}
+
+const regions = [
+  "Все события",
+  "Общая история",
+  "Средние этажи",
+  "Нижние этажи",
+];
+const eras = Array.from(new Set(chronology.map((e) => e.era)));
+const colors = [
+  "#9cb9d1",
+  "#ee8f74",
+  "#bda4e2",
+  "#99c9b0",
+  "#e7b66c",
+  "#a7afbb",
+];
+
+function Timeline() {
+  const [scope, setScope] = useState(0);
+  const events = chronology.filter(
+    (e) => scope === 0 || e.region === regions[scope],
+  );
+  return (
+    <article className="timeline">
+      <p>
+        Год 0 — начало апокалипсиса. «450 лет Умирающего Бога» — народное
+        название периода с 0 по 500 год. Дата начала игры неизвестна.
+      </p>
+      <Switches items={regions} active={scope} onChange={setScope} />
+      {eras.map((era, i) => {
+        const items = events.filter((e) => e.era === era);
+        if (!items.length) return null;
+        return (
+          <section
+            key={era}
+            style={{ "--era": colors[i] } as React.CSSProperties}
+          >
+            <h2>{era}</h2>
+            {items.map((e) => (
+              <details key={e.title}>
+                <summary>
+                  <small>{e.period}</small>
+                  <strong>{e.title}</strong>
+                  <span>{e.region}</span>
+                </summary>
+                <p>{e.excerpt}</p>
+                {e.owner && (
+                  <Link href={"/archive/" + e.owner + "#history"}>
+                    История общества →
+                  </Link>
+                )}
+              </details>
+            ))}
+          </section>
+        );
+      })}
+    </article>
   );
 }

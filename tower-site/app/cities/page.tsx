@@ -122,6 +122,7 @@ function Directory({ id }: { id: string | null }) {
                   {x.name} ×
                 </button>
                 <Size city={x} />
+                {x.estimated && <small className="estimate">Оценка</small>}
                 <div className="gauges">
                   {valuesOf(x).map((n, i) => (
                     <div key={i}>
@@ -137,13 +138,10 @@ function Directory({ id }: { id: string | null }) {
         </section>
       )}
       <details>
-        <summary>
-          Таткабат и Сарта — города ЕВА без подтверждённых показателей
-        </summary>
+        <summary>Как читать показатели городов ЕВА</summary>
         <p>
-          Таткабат — столица в укреплённом бункере. Сарта — город-крепость в
-          бывшей сельскохозяйственной и промышленной секции. Соответствие двух
-          номерных записей этим городам не установлено.
+          Показатели Таткабата и Сарты оценочные. В источнике есть две номерные
+          записи без названий. Их соответствие этим городам не установлено.
         </p>
         <Link href="/archive/military#eva-cities">Читать о городах ЕВА →</Link>
       </details>
@@ -180,6 +178,7 @@ function Directory({ id }: { id: string | null }) {
                 <td>
                   <button onClick={() => set(x)}>{x.name} ↗</button>
                   <Size city={x} />
+                  {x.estimated && <small className="estimate">Оценка</small>}
                   <Specialties city={x} />
                   <button
                     className="compareToggle"
