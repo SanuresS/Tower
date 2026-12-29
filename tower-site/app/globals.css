@@ -2174,51 +2174,103 @@ h3 {
   margin: 6px 0;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .threshold h1:hover:before,
-  .threshold h1:hover:after {
-    animation: signal-break 0.58s steps(1) infinite;
-    pointer-events: none;
+  .threshold h1 {
+    cursor: default;
+    transition: text-shadow 0.3s ease;
   }
-  .threshold h1:hover:after {
-    animation-delay: -0.21s;
-    animation-direction: reverse;
+  .threshold h1:hover::before,
+  .threshold h1:hover::after {
+    pointer-events: none;
+    overflow: hidden;
     mix-blend-mode: normal;
+    z-index: -1;
+  }
+  .threshold h1:hover::before {
+    color: rgba(220, 38, 38, 0.5);
+  }
+  .threshold h1:hover::after {
+    color: rgba(14, 165, 233, 0.5);
   }
   .threshold h1:hover {
+    animation: glitchShake 0.25s steps(3) infinite;
     text-shadow:
-      2px 0 #843d28,
-      -2px 0 #306471;
+      0 0 20px rgba(220, 38, 38, 0.4),
+      0 0 40px rgba(14, 165, 233, 0.2);
+  }
+
+  .threshold h1:hover::before {
+    opacity: 1;
+    animation: glitchBefore 0.3s steps(2) infinite;
+  }
+
+  .threshold h1:hover::after {
+    opacity: 1;
+    animation: glitchAfter 0.3s steps(2) infinite reverse;
   }
 }
-@keyframes signal-break {
+@keyframes glitchShake {
   0% {
-    clip-path: inset(5% 0 83%);
-    transform: translateX(-0.06em);
+    transform: translate(0);
   }
-  11% {
-    clip-path: inset(48% 0 35%);
-    transform: translateX(0.09em);
+  20% {
+    transform: translate(-2px, 1px);
   }
-  24% {
-    clip-path: inset(74% 0 20%);
-    transform: translateX(-0.13em);
+  40% {
+    transform: translate(2px, -1px);
   }
-  37% {
-    clip-path: inset(0 0 100%);
+  60% {
+    transform: translate(-1px, -1px);
   }
-  48% {
-    clip-path: inset(29% 0 60%);
-    transform: translateX(0.05em) skew(-7deg);
+  80% {
+    transform: translate(1px, 2px);
   }
-  64% {
-    clip-path: inset(83% 0 11%);
-    transform: translateX(-0.05em);
+  100% {
+    transform: translate(0);
   }
-  83% {
-    clip-path: inset(15% 0 69%);
-    transform: translateX(0.08em);
+}
+
+@keyframes glitchBefore {
+  0% {
+    clip-path: inset(25% 0 55% 0);
+    transform: translate(-2px, 1px);
   }
-  91% {
-    clip-path: inset(0 0 100%);
+  25% {
+    clip-path: inset(65% 0 5% 0);
+    transform: translate(2px, -1px);
+  }
+  50% {
+    clip-path: inset(45% 0 25% 0);
+    transform: translate(-1px, 2px);
+  }
+  75% {
+    clip-path: inset(10% 0 70% 0);
+    transform: translate(1px, -2px);
+  }
+  100% {
+    clip-path: inset(50% 0 20% 0);
+    transform: translate(-2px, 0px);
+  }
+}
+
+@keyframes glitchAfter {
+  0% {
+    clip-path: inset(10% 0 70% 0);
+    transform: translate(2px, -1px);
+  }
+  25% {
+    clip-path: inset(50% 0 20% 0);
+    transform: translate(-2px, 1px);
+  }
+  50% {
+    clip-path: inset(30% 0 40% 0);
+    transform: translate(1px, -2px);
+  }
+  75% {
+    clip-path: inset(65% 0 5% 0);
+    transform: translate(-1px, 1px);
+  }
+  100% {
+    clip-path: inset(25% 0 55% 0);
+    transform: translate(2px, -1px);
   }
 }
